@@ -15,9 +15,11 @@ RUN curl https://packages.microsoft.com/keys/microsoft.asc \
     | gpg --dearmor \
     | tee /usr/share/keyrings/microsoft.gpg > /dev/null
 
-RUN echo "deb [signed-by=/usr/share/keyrings/microsoft.gpg] https://packages.microsoft.com/debian/10/prod $(lsb_release -cs) main" \
+# FIXED: removed lsb_release and added 'buster'
+RUN echo "deb [signed-by=/usr/share/keyrings/microsoft.gpg] https://packages.microsoft.com/debian/10/prod buster main" \
     > /etc/apt/sources.list.d/mssql-release.list
 
+# Install msodbcsql17
 RUN apt-get update \
     && ACCEPT_EULA=Y apt-get install -y msodbcsql17
 

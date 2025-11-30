@@ -1,20 +1,28 @@
-# Use the official Python image as the base image
+# Use the official Python image
 FROM python:3.9
 
-# Set the working directory in the container
+# Set working directory
 WORKDIR /app
 
-# Copy the application files into the container
+# Copy application files
 COPY . .
 
-# Install necessary packages
-RUN apt-get update && apt-get install -y unixodbc unixodbc-dev
-RUN curl https://packages.microsoft.com/keys/microsoft.asc | apt-key add -
-RUN curl https://packages.microsoft.com/config/debian/10/prod.list > /etc/apt/sources.list.d/mssql-release.list
-RUN apt-get update
-RUN ACCEPT_EULA=Y apt-get install -y msodbcsql17
+# Install required packages
+RUN apt-get update && apt-get install -y curl gnupg unixodbc unixodbc-dev
 
+# Add Microsoft SQL Server package repository (NEW METHOD – no apt-key)
+RUN curl https://packages.microsoft.com/keys/microsoft.asc \
+    | gpg --dearmor \
+    | tee /usr/share/keyrings/microsoft.gpg > /dev/null
+
+RUN echo "deb [signed-by=/usr/share/keyrings/microsoft.gpg] https://packages.microsoft.com/debian/10/prod $(lsb_release -cs) main" \
+    > /etc/apt/sources.list.d/mssql-release.list
+
+RUN apt-get update \
+    && ACCEPT_EULA=Y apt-get install -y msodbcsql17
+
+# Install Python dependencies
 RUN pip install -r requirements.txt
 
-# Start the FastAPI application
+# Start FastAPI app
 CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -1,0 +1,53 @@
+trigger:
+  - main
+
+pool:
+  name: Default   # self-hosted agent pool name
+
+variables:
+  repository: 'deletetask-todo-app'
+  tag: '$(Build.BuildId)'
+  
+stages:
+  - stage: Build
+    displayName: "Python 3.9 Setup and Build"
+    jobs:
+      - job: build_and_push
+        displayName: "Install Python 3.9 and Push Image to ACR"
+        steps:
+
+          - script: |
+              sudo apt update
+              sudo apt install -y software-properties-common
+              sudo add-apt-repository ppa:deadsnakes/ppa -y
+              sudo apt update
+              sudo apt install -y python3.9 python3.9-venv python3.9-distutils
+              python3.9 --version
+              curl -sS https://bootstrap.pypa.io/get-pip.py | sudo python3.9
+              python3.9 -m pip install --upgrade pip
+            displayName: "Install Python 3.9 on Self-Hosted Agent"
+
+          - script: |
+              echo "##vso[task.prependpath]/usr/bin"
+              python3.9 --version
+              pip3.9 --version
+            displayName: "Configure Python Path"
+
+          # Login to ACR
+          - task: Docker@2
+            displayName: "Login to Azure Container Registry"
+            inputs:
+              containerRegistry: 'rohitacr12'
+              command: 'login'
+
+          # Build & Push
+          - task: Docker@2
+            displayName: "Build and Push Docker image to ACR"
+            inputs:
+              containerRegistry: 'rohitacr12'
+              repository: '$(repository)'
+              command: 'buildAndPush'
+              Dockerfile: '**/Dockerfile'
+              tags: |
+                $(tag)
+                latest
